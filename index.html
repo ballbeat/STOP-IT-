@@ -1,0 +1,335 @@
+
+
+<!DOCTYPE html>
+
+<html lang="ja">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>STOP IT!</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;min-height:100vh;display:grid;place-items:center;
+
+ background:radial-gradient(circle at top,#1b3150,#080d18 65%);
+
+ color:white;font-family:Arial,sans-serif;padding:20px
+
+}
+
+main{
+
+ width:100%;max-width:480px;text-align:center;
+
+ background:#111c2e;border:1px solid #354c68;
+
+ border-radius:25px;padding:28px 20px;
+
+ box-shadow:0 15px 50px #0008
+
+}
+
+h1{
+
+ font-size:clamp(48px,12vw,68px);margin:5px 0;
+
+ color:#45f3ff;letter-spacing:5px;
+
+ text-shadow:0 0 20px #45f3ff77
+
+}
+
+.sub{color:#91a3bd;letter-spacing:3px;font-size:12px}
+
+.target{margin-top:28px;color:#9eb1ca}
+
+.target strong{color:#ff55a5;font-size:26px}
+
+#clock{
+
+ font-size:clamp(55px,16vw,78px);font-weight:bold;
+
+ font-variant-numeric:tabular-nums;margin:25px 0;
+
+ color:white
+
+}
+
+button{
+
+ border:0;border-radius:14px;padding:18px;
+
+ font-size:19px;font-weight:bold;cursor:pointer
+
+}
+
+#action{
+
+ width:100%;background:#45f3ff;color:#07131b;
+
+ box-shadow:0 5px 22px #45f3ff44
+
+}
+
+#reset{margin-top:15px;background:#293b55;color:white;font-size:14px}
+
+#message{min-height:48px;margin:20px 0 5px;line-height:1.5}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+.stat{background:#091321;border-radius:12px;padding:13px 3px}
+
+.stat b{display:block;color:#45f3ff;font-size:21px}
+
+.stat span{font-size:11px;color:#91a3bd}
+
+.hint{font-size:12px;color:#91a3bd;line-height:1.8;margin-top:22px}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+ <h1>STOP IT!</h1>
+
+ <div class="sub">FEEL THE TIME. STOP THE CLOCK.</div>
+
+ <div class="target">TARGET TIME<br>
+
+ <strong>5.000 SEC</strong></div>
+
+ <div id="clock">0.000</div>
+
+ <button id="action">START</button>
+
+ <div id="message">5.000秒ぴったりを目指そう！</div>
+
+ <div class="stats">
+
+  <div class="stat">
+
+   <b id="streak">0</b>
+
+   <span>連続成功</span>
+
+  </div>
+
+  <div class="stat">
+
+   <b id="accuracy">±0.100</b>
+
+   <span>判定幅</span>
+
+  </div>
+
+  <div class="stat">
+
+   <b id="best">0</b>
+
+   <span>最高記録</span>
+
+  </div>
+
+ </div>
+
+ <button id="reset">記録をリセット</button>
+
+ <div class="hint">
+
+  成功するほど難しくなる！<br>
+
+  1回目 ±0.1秒<br>
+
+  2回目 ±0.01秒<br>
+
+  3回目以降 ±0.001秒
+
+ </div>
+
+</main>
+
+<script>
+
+const TARGET = 5;
+
+let running = false;
+
+let startTime = 0;
+
+let animation = null;
+
+let streak = 0;
+
+let best = Number(localStorage.getItem("stopit-best") || 0);
+
+const clock = document.getElementById("clock");
+
+const action = document.getElementById("action");
+
+const message = document.getElementById("message");
+
+function getTolerance(){
+
+ if(streak === 0) return 0.1;
+
+ if(streak === 1) return 0.01;
+
+ return 0.001;
+
+}
+
+function updateStats(){
+
+ document.getElementById("streak").textContent = streak;
+
+ document.getElementById("accuracy").textContent =
+
+ "±" + getTolerance().toFixed(3);
+
+ document.getElementById("best").textContent = best;
+
+}
+
+function updateClock(){
+
+ if(!running) return;
+
+ const elapsed = (performance.now() - startTime) / 1000;
+
+ clock.textContent = elapsed.toFixed(3);
+
+ animation = requestAnimationFrame(updateClock);
+
+}
+
+function startGame(){
+
+ running = true;
+
+ startTime = performance.now();
+
+ action.textContent = "STOP!";
+
+ action.style.background = "#ff55a5";
+
+ action.style.color = "#210817";
+
+ message.textContent = "今だと思ったらSTOP！";
+
+ animation = requestAnimationFrame(updateClock);
+
+}
+
+function stopGame(){
+
+ running = false;
+
+ cancelAnimationFrame(animation);
+
+ const elapsed = (performance.now() - startTime) / 1000;
+
+ const difference = Math.abs(elapsed - TARGET);
+
+ const tolerance = getTolerance();
+
+ clock.textContent = elapsed.toFixed(3);
+
+ if(difference <= tolerance){
+
+  streak++;
+
+  if(streak > best){
+
+   best = streak;
+
+   localStorage.setItem("stopit-best", best);
+
+  }
+
+  message.textContent =
+
+   "PERFECT! 誤差 " + difference.toFixed(3) +
+
+   "秒！連続 " + streak + " 回成功！";
+
+  message.style.color = "#45f3ff";
+
+ }else{
+
+  message.textContent =
+
+   "MISS! 誤差 " + difference.toFixed(3) +
+
+   "秒！もう一度挑戦しよう！";
+
+  message.style.color = "#ff8bbb";
+
+  streak = 0;
+
+ }
+
+ action.textContent = "TRY AGAIN";
+
+ action.style.background = "#45f3ff";
+
+ action.style.color = "#07131b";
+
+ updateStats();
+
+}
+
+action.addEventListener("click", function(){
+
+ if(running){
+
+  stopGame();
+
+ }else{
+
+  startGame();
+
+ }
+
+});
+
+document.getElementById("reset").addEventListener("click", function(){
+
+ if(running) return;
+
+ streak = 0;
+
+ best = 0;
+
+ localStorage.removeItem("stopit-best");
+
+ clock.textContent = "0.000";
+
+ message.textContent = "記録をリセットしたよ！";
+
+ message.style.color = "white";
+
+ action.textContent = "START";
+
+ updateStats();
+
+});
+
+updateStats();
+
+</script>
+
+</body>
+
+</html>
